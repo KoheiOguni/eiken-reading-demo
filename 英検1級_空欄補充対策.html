@@ -1,0 +1,907 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>英検1級 長文読解（空所補充）ランダム出題</title>
+  <style>
+    :root { --border:#e5e7eb; --text:#111827; --muted:#6b7280; --ok:#16a34a; --ng:#dc2626; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Noto Sans JP", sans-serif;
+      margin: 0; color: var(--text); background: #fafafa; }
+    header { position: sticky; top: 0; z-index: 10; background: white; border-bottom: 1px solid var(--border); }
+    .wrap { max-width: 980px; margin: 0 auto; padding: 14px 16px; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    h1 { font-size: 16px; margin: 0; }
+    .meta { color: var(--muted); font-size: 12px; }
+    button { border: 1px solid var(--border); background: white; padding: 10px 12px; border-radius: 12px;
+      cursor: pointer; font-weight: 600; }
+    button:hover { background: #f3f4f6; }
+    button.primary { background: #111827; color: white; border-color: #111827; }
+    button.primary:hover { background: #0b1220; }
+
+    .grid { display: grid; grid-template-columns: 1fr; gap: 12px; padding: 14px 16px 22px; max-width: 980px; margin: 0 auto; }
+    .card { background: white; border: 1px solid var(--border); border-radius: 16px; padding: 14px; box-shadow: 0 1px 0 rgba(0,0,0,.02); }
+    .title { display:flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+    .title h2 { margin: 0; font-size: 18px; }
+    .badge { font-size: 12px; color: var(--muted); }
+
+    .passageBox { height: 52vh; overflow-y: auto; padding: 14px; border: 1px solid var(--border);
+      border-radius: 14px; line-height: 1.8; background: #fcfcfd; }
+    .passageBox p { margin: 0 0 10px 0; }
+
+    .blank {
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 2px 10px; margin: 0 2px; border-radius: 999px;
+      border: 1px dashed #9ca3af; background: #fff; font-weight: 800;
+      cursor: pointer; user-select: none;
+    }
+    .blank.active { outline: 3px solid rgba(17,24,39,.15); border-style: solid; }
+    .blank.ok { border-color: var(--ok); background: rgba(22,163,74,.08); }
+    .blank.ng { border-color: var(--ng); background: rgba(220,38,38,.08); }
+
+    .optionsArea { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    .qblock { border: 1px solid var(--border); border-radius: 14px; padding: 12px; }
+    .qhead { display:flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .qnum { font-weight: 900; }
+    .hint { color: var(--muted); font-size: 12px; }
+
+    label.opt { display:flex; gap: 10px; align-items:flex-start; padding: 10px; border-radius: 12px; border: 1px solid var(--border);
+      cursor:pointer; margin-bottom: 8px; }
+    label.opt:hover { background: #f9fafb; }
+
+    .resultLine { margin-top: 10px; font-size: 14px; }
+    .okText { color: var(--ok); font-weight: 800; }
+    .ngText { color: var(--ng); font-weight: 800; }
+    .explain { color: var(--muted); font-size: 13px; margin-top: 6px; line-height: 1.75; }
+    .explain b { color: #111827; }
+    .explain ul { margin: 8px 0 0 18px; padding: 0; }
+    .explain li { margin: 6px 0; }
+
+    .footerBar { display:flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+    .small { font-size: 12px; color: var(--muted); }
+    .kbd { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      font-size: 12px; border: 1px solid var(--border); padding: 2px 6px; border-radius: 8px; background: #fff; }
+
+    /* modal shared */
+    .modalBg { display:none; position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 50; }
+    .modalCard { max-width: 980px; margin: 7vh auto; background: white; border-radius: 16px; border: 1px solid var(--border); overflow: hidden; }
+    .modalHead { display:flex; justify-content: space-between; align-items:center; padding: 12px 14px; border-bottom: 1px solid var(--border); }
+    .modalTitle { font-weight: 900; }
+    .modalBody { padding: 14px; max-height: 70vh; overflow:auto; }
+
+    /* vocab modal */
+    .vocabItem { border: 1px solid var(--border); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
+    .vocabTop { display:flex; justify-content: space-between; align-items:center; gap: 10px; flex-wrap: wrap; }
+    .vocabTerm { font-weight: 900; font-size: 15px; }
+    .vocabJP { color: var(--muted); margin-top: 4px; }
+    .vocabEx { margin-top: 8px; font-size: 13px; line-height: 1.7; color: #374151; }
+    .tag { display:inline-block; font-size:12px; border:1px solid var(--border); padding:2px 8px; border-radius:999px; margin-left:8px; color: var(--muted); }
+    .iconBtn { border: 1px solid var(--border); border-radius: 12px; padding: 8px 10px; background: white; cursor: pointer; font-weight: 800; }
+    .iconBtn:hover { background:#f3f4f6; }
+    .note { padding: 10px 12px; border: 1px dashed #cbd5e1; border-radius: 14px; background: #fbfdff; color: #475569; font-size: 12px; line-height: 1.7; margin-bottom: 12px; }
+
+    /* translation */
+    .paraBlock { border: 1px solid var(--border); border-radius: 14px; padding: 12px; margin-bottom: 10px; background: #fcfcfd; }
+    .paraEN { font-size: 13px; line-height: 1.75; color: #111827; }
+    .paraJP { margin-top: 8px; font-size: 13px; line-height: 1.75; color: #4b5563; }
+  </style>
+</head>
+
+<body>
+<header>
+  <div class="wrap">
+    <div class="row" style="justify-content: space-between;">
+      <div>
+        <h1>英検1級 長文読解（空所補充）ランダム出題</h1>
+        <div class="meta">本文はスクロールで読めます。空所（(23)など）をクリックすると、その問題へジャンプします。</div>
+      </div>
+      <div class="row">
+        <button id="btnNew" class="primary">新しい問題（ランダム）</button>
+        <button id="btnCheck">採点</button>
+        <button id="btnReset">リセット</button>
+        <button id="btnJP">本文和訳</button>
+        <button id="btnVocab">重要単語・フレーズ</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="grid">
+  <section class="card">
+    <div class="title">
+      <h2 id="setTitle">—</h2>
+      <div class="badge" id="setMeta">—</div>
+    </div>
+
+    <div class="passageBox" id="passage"></div>
+
+    <div class="footerBar" style="margin-top: 12px;">
+      <div class="small">
+        使い方：①空所を埋める → ②「採点」→ ③解説で根拠確認 → ④「新しい問題」で周回
+      </div>
+      <div class="small">
+        ショートカット：<span class="kbd">N</span> 新規 /
+        <span class="kbd">C</span> 採点 /
+        <span class="kbd">R</span> リセット /
+        <span class="kbd">T</span> 和訳 /
+        <span class="kbd">V</span> 単語 /
+        <span class="kbd">Esc</span> 閉じる
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 style="margin:0 0 10px 0; font-size: 16px;">選択肢</h2>
+    <div class="optionsArea" id="options"></div>
+    <div class="resultLine" id="overallResult"></div>
+  </section>
+</main>
+
+<!-- VOCAB MODAL -->
+<div id="vocabModal" class="modalBg">
+  <div class="modalCard">
+    <div class="modalHead">
+      <div class="modalTitle">重要単語・フレーズ</div>
+      <div class="row">
+        <button id="btnVocabClose">閉じる</button>
+      </div>
+    </div>
+    <div id="vocabBody" class="modalBody"></div>
+  </div>
+</div>
+
+<!-- TRANSLATION MODAL -->
+<div id="jpModal" class="modalBg">
+  <div class="modalCard">
+    <div class="modalHead">
+      <div class="modalTitle">本文和訳（段落ごと）</div>
+      <div class="row">
+        <button id="btnJPClose">閉じる</button>
+      </div>
+    </div>
+    <div id="jpBody" class="modalBody"></div>
+  </div>
+</div>
+
+<script>
+  // ---------- Utilities ----------
+  const shuffle = (arr) => {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  };
+
+  const countWords = (text) =>
+    (text.replace(/\(\d+\)/g, " ").replace(/\s+/g, " ").trim().match(/[A-Za-z]+(?:'[A-Za-z]+)?/g) || []).length;
+
+  function escapeHTML(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({
+      "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+    }[c]));
+  }
+
+  // Speech (browser built-in TTS)
+  function speakEnglish(text) {
+    if (!("speechSynthesis" in window)) {
+      alert("このブラウザは音声読み上げ（speechSynthesis）に対応していません。Chrome/Safariで試してみてください。");
+      return;
+    }
+    window.speechSynthesis.cancel();
+
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "en-US";
+    u.rate = 0.95; // slightly slower for learners
+    u.pitch = 1.0;
+
+    // Try to pick an English voice if available
+    const voices = window.speechSynthesis.getVoices?.() || [];
+    const preferred = voices.find(v => /en[-_]?us/i.test(v.lang)) ||
+                      voices.find(v => /^en/i.test(v.lang));
+    if (preferred) u.voice = preferred;
+
+    window.speechSynthesis.speak(u);
+  }
+
+  // iOS/Safari sometimes loads voices lazily
+  if ("speechSynthesis" in window) {
+    window.speechSynthesis.onvoiceschanged = () => {};
+  }
+
+  // ---------- Problem Bank ----------
+  // Added:
+  // - passage_jp: 段落ごとの和訳
+  // - richer explanation & why_wrong
+  // - vocab items include audio button (term spoken)
+  const problemBank = [
+    {
+      title: "The Silent Infrastructure",
+      level: "Eiken Grade 1",
+      topic: "Cities / Public policy",
+      startNo: 23,
+      passage: [
+        `For decades, many cities treated infrastructure as an invisible background: pipes stayed underground, bridges blended into the skyline, and public maintenance seldom earned political attention. This “out of sight, out of mind” attitude worked—until it didn’t. As roads aged and water systems leaked, minor defects accumulated into expensive emergencies. Yet what made the problem harder was not merely the physical decay. Officials often discovered that ( {23} ). When budgets were drawn up, the incentives favored new projects that could be photographed at ribbon-cuttings, while routine inspection and repair were postponed as “tomorrow’s issue.”`,
+        `A second complication is that infrastructure failure rarely respects administrative boundaries. A commuter line may cross several municipalities; a river basin may supply multiple towns; an aging electrical grid may serve millions who vote in different districts. In practice, this means coordination costs can be enormous. If one city invests heavily but its neighbors do not, the benefits may be diluted. Consequently, reformers argue that sustainable maintenance requires ( {24} ), not sporadic bursts of spending after a disaster.`,
+        `Still, there is reason for cautious optimism. Advances in sensor networks allow engineers to monitor vibration, corrosion, and pressure changes in real time. These tools help identify weak points before they become catastrophes. Critics, however, warn that technology alone cannot fix governance. Data may reveal what is breaking, but it cannot decide whose taxes should pay for repairs or how costs should be shared. In other words, the bottleneck is frequently political. Unless leaders build trust and communicate trade-offs clearly, cities may ( {25} )—postponing difficult choices until breakdowns force everyone’s hand.`
+      ],
+      passage_jp: [
+        `何十年もの間、多くの都市はインフラを「背景」のように扱ってきた。配管は地下にあり、橋は景観に溶け込み、維持管理は政治的な注目を集めにくい。こうした「見えないものは意識されない」姿勢は、うまく回っている間は問題にならない。しかし道路が老朽化し、水道が漏れ始めると、小さな不具合が積み重なって高額な緊急対応へと化す。しかも問題を難しくするのは単なる物理的劣化だけではない。担当者はしばしば（23）という現実に直面する。予算編成では、テープカットで写真映えする新規事業が優先され、定期点検や修繕は「明日の課題」として先送りされがちだった。`,
+        `第二の厄介さは、インフラの失敗が行政区分の境界をあまり気にしない点だ。通勤路線は複数の自治体をまたぎ、河川流域は複数の町に水を供給し、老朽化した電力網は別々の選挙区に住む何百万人も支える。つまり現場では調整コストが非常に大きくなり得る。ある都市が多額の投資をしても隣接自治体が投資しなければ、効果は薄れる可能性がある。そのため改革派は、持続的な維持管理には災害後の突貫的支出ではなく（24）が必要だと主張する。`,
+        `それでも慎重ながら楽観できる理由はある。センサー網の発達により、振動・腐食・圧力変化をリアルタイムで監視でき、致命的になる前に弱点を特定しやすくなった。ただし批判者は「技術だけではガバナンスの問題は解決できない」と警告する。データはどこが壊れているかを示せても、修繕費を誰の税金で賄うのか、負担をどう分けるのかは決められない。つまりボトルネックはしばしば政治である。指導者が信頼を築き、痛みを伴うトレードオフを明確に説明できなければ、都市は（25）—つまり難しい決断を先送りし、破綻が起きて初めて手を打つ—に戻ってしまう。`
+      ],
+      blanks: [
+        {
+          id: 23,
+          options: [
+            "the incentives were misaligned from the start",
+            "the damage could be fixed with a single policy",
+            "citizens demanded frequent ribbon-cuttings",
+            "engineers refused to share information"
+          ],
+          answer: "the incentives were misaligned from the start",
+          explanation:
+`【結論】正解は “the incentives were misaligned from the start”。
+
+【根拠の取り方（精読ポイント）】
+1) 空所の直前： “what made the problem harder was not merely the physical decay”  
+→「老朽化そのものだけが問題じゃない」＝“仕組み/意思決定”側の問題が来る合図。
+
+2) 空所の直後： “When budgets were drawn up, the incentives favored new projects… while routine inspection and repair were postponed”  
+→ 予算編成の場面で「新規（写真映え）＞点検・修繕（地味）」という“動機づけ”が働いている。
+
+【なぜこの選択肢がハマる？】
+“misaligned incentives” は政策/制度議論で超頻出の塊語。  
+本文は「写真映えする成果を優先する政治的メリット」と「地味な維持管理」のズレを描いているので、インセンティブの不一致が最も自然。`,
+          why_wrong: {
+            "the damage could be fixed with a single policy":
+              "本文は“先送りが構造化している”話。単発の政策で一発解決するニュアンスは、直後の『点検・修繕が先送りされる』と噛み合わない。",
+            "citizens demanded frequent ribbon-cuttings":
+              "“ribbon-cuttingsで写真映えする新規事業が優先”は政治側のインセンティブの話。市民が要求したとまでは書かれていない（飛躍）。",
+            "engineers refused to share information":
+              "焦点は情報共有ではなく、予算配分と政治的メリット。エンジニアの非協力という因果は本文に根拠がない。"
+          }
+        },
+        {
+          id: 24,
+          options: [
+            "predictable funding and shared standards",
+            "a ban on new construction projects",
+            "privatization of all transit systems",
+            "perfect forecasts of natural disasters"
+          ],
+          answer: "predictable funding and shared standards",
+          explanation:
+`【結論】正解は “predictable funding and shared standards”。
+
+【根拠の取り方（精読ポイント）】
+1) この段落の主張は “boundaries / coordination”  
+→ インフラは自治体をまたぐ＝協調が必要。
+
+2) “If one city invests heavily but its neighbors do not, the benefits may be diluted.”  
+→ 片方だけ頑張っても効果が薄まる＝“共同ルール”と“継続予算”が必要。
+
+【なぜこの選択肢がハマる？】
+- predictable funding：突貫支出（disaster後）ではなく、計画的に回す  
+- shared standards：複数自治体が同じ基準で維持管理しないと破綻する`,
+          why_wrong: {
+            "a ban on new construction projects":
+              "本文は『新規を全部禁止』ではなく、『維持管理を持続可能にする』がテーマ。禁止は極端で論旨から外れる。",
+            "privatization of all transit systems":
+              "民営化が解決策だという議論は本文にない。論点は自治体間の協調と予算の安定性。",
+            "perfect forecasts of natural disasters":
+              "災害予測の精度ではなく、災害後の“sporadic bursts”を避けるための平時の仕組みの話。"
+          }
+        },
+        {
+          id: 25,
+          options: [
+            "fall back into short-termism",
+            "solve the problem automatically",
+            "make repairs free of controversy",
+            "eliminate the need for leadership"
+          ],
+          answer: "fall back into short-termism",
+          explanation:
+`【結論】正解は “fall back into short-termism”。
+
+【根拠の取り方（精読ポイント）】
+1) “technology alone cannot fix governance”  
+→ 技術があっても意思決定（政治）が残る。
+
+2) “Data may reveal… but it cannot decide whose taxes should pay…”  
+→ 争点は負担配分。ここが政治問題＝ボトルネック。
+
+3) “Unless leaders build trust… cities may ( {25} )—postponing difficult choices…”  
+→ 空所の直後で “postponing difficult choices” と言い換えが入っている。  
+＝ short-termism（短期志向）に戻って、先送りする。
+
+【なぜこの選択肢がハマる？】
+短期の人気取り（新規事業）に流れ、維持管理の痛みを先送りする、という全体テーマと一致。`,
+          why_wrong: {
+            "solve the problem automatically":
+              "本文は『技術だけでは解決しない』と明確に否定しているので真逆。",
+            "make repairs free of controversy":
+              "税金負担の配分など争点が残るのが主張。controversyが消える方向ではない。",
+            "eliminate the need for leadership":
+              "むしろリーダーの信頼構築と説明が必要、と言っている。"
+          }
+        }
+      ],
+      vocab: [
+        { term: "out of sight, out of mind", jp: "見えないものは意識されない", ex: "Infrastructure is often ignored because it is out of sight, out of mind." },
+        { term: "accumulate", jp: "蓄積する", ex: "Minor defects accumulated into expensive emergencies." },
+        { term: "misaligned incentives", jp: "インセンティブの不一致", ex: "Misaligned incentives can undermine long-term maintenance." },
+        { term: "postpone", jp: "先延ばしにする", ex: "Repairs were postponed as 'tomorrow's issue'." },
+        { term: "administrative boundaries", jp: "行政区分（境界）", ex: "Failure rarely respects administrative boundaries." },
+        { term: "sporadic", jp: "散発的な", ex: "They opposed sporadic bursts of spending." },
+        { term: "dilute", jp: "薄める／効果を弱める", ex: "Benefits may be diluted if neighbors do not invest." },
+        { term: "bottleneck", jp: "ボトルネック（障害）", ex: "The bottleneck is frequently political." }
+      ]
+    },
+
+    {
+      title: "The Memory of Markets",
+      level: "Eiken Grade 1",
+      topic: "Economics / Behavioral science",
+      startNo: 23,
+      passage: [
+        `Investors often describe markets as if they were rational machines that absorb information and output correct prices. In reality, markets are also social arenas where stories compete. When a compelling narrative takes hold—about a breakthrough technology or an impending collapse—participants may act in ways that amplify the tale. This does not mean that fundamentals are irrelevant; rather, it suggests that perception can temporarily outrun reality. In such phases, analysts notice that ( {23} ), because past returns are treated as proof of future success.`,
+        `The trouble is that narratives rarely disappear cleanly. Even after prices correct, the emotional imprint can persist. Some investors avoid entire sectors for years, not because the data condemn them, but because prior losses feel personal. Meanwhile, institutions—banks, funds, regulators—also “remember” through their rules. Risk models, for instance, may tighten after a shock, reducing credit precisely when businesses need it most. Thus, market recovery can depend on ( {24} ) as much as it does on earnings or interest rates.`,
+        `None of this implies that individuals are helpless. A disciplined approach can reduce the sway of herd behavior: diversify, define time horizons, and separate news from noise. Still, discipline is easiest to preach when fortunes rise. The true test arrives when headlines scream urgency and friends boast of quick gains. At that moment, the greatest advantage may be the ability to ( {25} )—to pause long enough to ask what evidence would actually change one’s mind.`
+      ],
+      passage_jp: [
+        `投資家は市場を、情報を吸収して正しい価格を出力する合理的な機械のように語りがちだ。しかし実際の市場は、物語（ストーリー）が競い合う社会的な舞台でもある。画期的技術の登場や崩壊の予兆といった説得力のあるナラティブが広まると、人々はその物語を増幅させる行動を取り得る。だからといってファンダメンタルズが無意味というわけではないが、認識が一時的に現実を追い越すことはある。そうした局面では、過去のリターンが未来の成功の証拠として扱われるため、分析者は（23）ことに気づく。`,
+        `問題は、ナラティブがきれいに消えるとは限らないことだ。価格が修正された後でも感情的な痕跡は残り得る。データが否定しているからではなく、過去の損失が個人的な痛みとして残るために、あるセクターを長年避ける投資家もいる。さらに銀行・ファンド・規制当局といった機関も、ルールを通じて“記憶”する。例えばリスクモデルはショック後に引き締まり、企業が最も必要とする局面で信用を絞ることがある。だから市場回復は、収益や金利と同じくらい（24）にも左右され得る。`,
+        `このことは個人が無力だという意味ではない。規律あるアプローチは群集行動の影響を減らせる。分散し、時間軸を定め、ニュースとノイズを分けることだ。とはいえ規律は上昇相場では語りやすい。本当の試練は、見出しが緊急性を叫び、周囲が短期利益を自慢する瞬間に来る。そのとき最大の強みは（25）能力、つまり自分の考えを変えるのに必要な証拠は何かを問えるだけの“間”を取ることかもしれない。`
+      ],
+      blanks: [
+        {
+          id: 23,
+          options: [
+            "momentum becomes self-reinforcing",
+            "information stops flowing entirely",
+            "prices reflect only government policy",
+            "people stop caring about risk"
+          ],
+          answer: "momentum becomes self-reinforcing",
+          explanation:
+`【結論】正解は “momentum becomes self-reinforcing”。
+
+【根拠の取り方（精読ポイント）】
+1) “perception can temporarily outrun reality”  
+→ 認識が現実より先に走る局面＝バブル/過熱の説明。
+
+2) “because past returns are treated as proof of future success”  
+→ 過去の上昇が“証拠”扱いされると、さらに買いが集まる  
+＝勢い（momentum）が勢いを呼ぶ、自己強化ループ。
+
+【言い換えで確認】
+past returns → proof → more buyers → stronger trend  
+＝ self-reinforcing momentum`,
+          why_wrong: {
+            "information stops flowing entirely":
+              "情報が止まる話ではなく、物語が行動を増幅する話。",
+            "prices reflect only government policy":
+              "政府政策“だけ”が価格を決めるという論旨ではない（心理と物語）。",
+            "people stop caring about risk":
+              "リスク軽視はあり得るが、本文の直接根拠は“過去リターンが証拠扱い→勢いが強化”の流れ。"
+          }
+        },
+        {
+          id: 24,
+          options: [
+            "psychology and institutional constraints",
+            "a single investor’s intuition",
+            "the abolition of regulation",
+            "perfectly accurate predictions"
+          ],
+          answer: "psychology and institutional constraints",
+          explanation:
+`【結論】正解は “psychology and institutional constraints”。
+
+【根拠の取り方（精読ポイント）】
+1) “emotional imprint can persist”  
+→ 個人の心理（損失が個人的に刺さる）が残る。
+
+2) “institutions… ‘remember’ through their rules”  
+→ 機関はルール/モデルで“記憶”する＝制度的制約。
+
+3) “tighten… reducing credit precisely when businesses need it most”  
+→ 回復局面にブレーキがかかる原因が“心理＋制度”にある。
+
+【まとめ】
+回復＝マクロ（earnings/interest rates）だけではなく  
+ミクロ心理＋制度の締め付けも効く、という構造。`,
+          why_wrong: {
+            "a single investor’s intuition":
+              "個人の直感ではなく、投資家全体の心理＋制度の反応が論点。",
+            "the abolition of regulation":
+              "規制撤廃を主張していない。むしろ規制も“記憶”として働く。",
+            "perfectly accurate predictions":
+              "予測精度の話ではなく、回復を遅らせる摩擦（心理・制度）の話。"
+          }
+        },
+        {
+          id: 25,
+          options: [
+            "withhold immediate judgment",
+            "chase the loudest headline",
+            "copy the most popular trade",
+            "ignore contradictory data"
+          ],
+          answer: "withhold immediate judgment",
+          explanation:
+`【結論】正解は “withhold immediate judgment”。
+
+【根拠の取り方（精読ポイント）】
+ダッシュの後がほぼ“定義”：
+“to pause long enough to ask what evidence would actually change one’s mind”
+＝判断を即断せず、証拠基準で考え直す余白を作る。
+
+【英検1級での使いどころ】
+- In debates, we should withhold immediate judgment until we examine the evidence.
+のように“冷静さ/批判的思考”の文脈で強い。`,
+          why_wrong: {
+            "chase the loudest headline":
+              "見出しに煽られるのは“やってはいけない例”。",
+            "copy the most popular trade":
+              "herd behavior（群集行動）を避ける文脈なので逆。",
+            "ignore contradictory data":
+              "証拠で考え直す姿勢の真逆。"
+          }
+        }
+      ],
+      vocab: [
+        { term: "compelling narrative", jp: "説得力のある物語（ストーリー）", ex: "A compelling narrative can move markets." },
+        { term: "outrun reality", jp: "現実を先行する／上回る", ex: "Perception can temporarily outrun reality." },
+        { term: "self-reinforcing", jp: "自己強化する", ex: "Momentum can become self-reinforcing." },
+        { term: "emotional imprint", jp: "感情的な痕跡", ex: "The emotional imprint can persist for years." },
+        { term: "condemn", jp: "非難する／否定する", ex: "Not because the data condemn them..." },
+        { term: "tighten credit", jp: "信用供与を絞る", ex: "Banks may tighten credit after a shock." },
+        { term: "herd behavior", jp: "群集行動", ex: "A disciplined approach reduces herd behavior." },
+        { term: "withhold judgment", jp: "判断を保留する", ex: "Try to withhold immediate judgment." }
+      ]
+    },
+
+    {
+      title: "The Ecology of Attention",
+      level: "Eiken Grade 1",
+      topic: "Media / Society",
+      startNo: 23,
+      passage: [
+        `It is tempting to treat attention as a private resource—something an individual either manages well or squanders. But attention is increasingly shaped by environments designed to capture it. Platforms measure engagement with exquisite precision and optimize content accordingly. This creates a feedback loop: posts that provoke strong reactions are promoted, and promoted posts provoke more reactions. In such systems, it is common that ( {23} ), even when the underlying facts are unchanged.`,
+        `The consequences extend beyond mere distraction. When collective attention clusters around a narrow set of topics, other issues struggle to gain traction, including slow-moving crises that lack dramatic visuals. Moreover, constant exposure to outrage can distort perceptions of risk, making rare events feel imminent. Some researchers argue that healthier information ecosystems require ( {24} ): transparency about recommendation systems, meaningful friction for sharing, and incentives for accuracy over virality.`,
+        `Skeptics counter that regulation can be blunt and that people still have agency. Both points are fair. Yet agency is easier to exercise when choices are visible and costs are clear. If a feed is engineered to feel seamless, opting out becomes psychologically expensive. Ultimately, the question is not whether technology “causes” polarization, but whether societies can build norms that ( {25} ) without suppressing legitimate dissent.`
+      ],
+      passage_jp: [
+        `注意（アテンション）を個人の資源、つまり本人がうまく管理できるか浪費するかの問題として捉えたくなる。しかし注意は、捕まえるために設計された環境によってますます形作られている。プラットフォームは関与（エンゲージメント）を精密に測定し、それに合わせて最適化する。するとフィードバックループが生まれる。強い反応を引き起こす投稿が拡散され、拡散された投稿がさらに反応を引き起こすのだ。こうした仕組みでは、根底の事実が変わらなくても（23）ことがよく起こる。`,
+        `影響は単なる“集中できない”にとどまらない。集合的注意が狭い話題に集まると、ゆっくり進む危機（派手な映像がない問題）ほど注目を得にくい。また怒りへの恒常的な曝露はリスク認知を歪め、稀な出来事が差し迫っているように感じさせることがある。より健全な情報環境には、推薦システムの透明性、共有のための適度な摩擦、バズより正確性を優先するインセンティブといった（24）が必要だと主張する研究者もいる。`,
+        `懐疑派は、規制は粗くなりがちで、人々にはまだ主体性があると言う。どちらももっともだ。ただし主体性は、選択肢が見え、コストが明確なほど発揮しやすい。フィードが“シームレス”に感じるよう設計されていると、離脱は心理的に高くつく。最終的な問いは、技術が分断を“引き起こす”かではなく、社会が正当な異議を抑え込まずに（25）規範を作れるかどうかである。`
+      ],
+      blanks: [
+        {
+          id: 23,
+          options: [
+            "emotions dominate the conversation",
+            "long articles always go viral",
+            "people stop sharing entirely",
+            "algorithms become random"
+          ],
+          answer: "emotions dominate the conversation",
+          explanation:
+`【結論】正解は “emotions dominate the conversation”。
+
+【根拠の取り方（精読ポイント）】
+“feedback loop” の説明がそのまま鍵：
+- provoke strong reactions（強い反応＝怒り/驚き/不安）
+- promoted → more reactions  
+つまり“感情を揺さぶる投稿が優遇され、さらに感情反応が増幅する”。
+
+【補足（英検っぽい視点）】
+even when the underlying facts are unchanged  
+＝事実は変わらないのに“空気/感情”だけが支配する、という皮肉。`,
+          why_wrong: {
+            "long articles always go viral":
+              "長文が拡散されるとは言っていない。条件は“strong reactions”。",
+            "people stop sharing entirely":
+              "共有が止まるのではなく、反応が加速するループの説明。",
+            "algorithms become random":
+              "最適化しているからこそループが起きる。ランダムは逆。"
+          }
+        },
+        {
+          id: 24,
+          options: [
+            "structural guardrails",
+            "no moderation whatsoever",
+            "instant sharing by default",
+            "complete anonymity for all accounts"
+          ],
+          answer: "structural guardrails",
+          explanation:
+`【結論】正解は “structural guardrails”。
+
+【根拠の取り方（精読ポイント）】
+コロン（:）の後は“具体例の列挙”：
+- transparency about recommendation systems
+- meaningful friction for sharing
+- incentives for accuracy over virality
+
+これらは全部「仕組みとして入れる安全柵」＝ guardrails の具体例。  
+だから“structural（構造的な）guardrails”が最も自然。`,
+          why_wrong: {
+            "no moderation whatsoever":
+              "健全化の話なので真逆。本文は“設計改善”を提案している。",
+            "instant sharing by default":
+              "本文は friction（摩擦）を入れようと言っているので逆。",
+            "complete anonymity for all accounts":
+              "匿名化を推していないし、列挙される具体策とも一致しない。"
+          }
+        },
+        {
+          id: 25,
+          options: [
+            "reduce needless escalation",
+            "maximize engagement at any cost",
+            "remove all disagreement",
+            "prevent people from forming opinions"
+          ],
+          answer: "reduce needless escalation",
+          explanation:
+`【結論】正解は “reduce needless escalation”。
+
+【根拠の取り方（精読ポイント）】
+最後の句が制約条件：
+“without suppressing legitimate dissent”
+＝正当な異議は抑えない。
+
+だから
+- “remove all disagreement”（不一致を全部消す）や
+- “prevent opinions”（意見形成を阻止）
+はアウト。
+
+狙いは、正当な議論は残しつつ、無駄に燃え上がる増幅（needless escalation）を抑える、という落とし所。`,
+          why_wrong: {
+            "maximize engagement at any cost":
+              "問題の原因がそれ（エンゲージ最優先）なので真逆。",
+            "remove all disagreement":
+              "dissentを抑えない＝不一致の排除ではない。",
+            "prevent people from forming opinions":
+              "意見形成の阻止ではなく、過剰増幅を抑える話。"
+          }
+        }
+      ],
+      vocab: [
+        { term: "feedback loop", jp: "フィードバックループ（循環）", ex: "The system creates a feedback loop that amplifies reactions." },
+        { term: "provoke", jp: "引き起こす／刺激する", ex: "Posts that provoke strong reactions are promoted." },
+        { term: "underlying facts", jp: "根底にある事実", ex: "Even when the underlying facts are unchanged." },
+        { term: "gain traction", jp: "勢いを得る／注目を集める", ex: "Other issues struggle to gain traction." },
+        { term: "distort", jp: "歪める", ex: "Outrage can distort perceptions of risk." },
+        { term: "imminent", jp: "差し迫った", ex: "Rare events can feel imminent." },
+        { term: "virality", jp: "拡散性（バズり）", ex: "Accuracy over virality." },
+        { term: "legitimate dissent", jp: "正当な異議", ex: "Without suppressing legitimate dissent." }
+      ]
+    }
+  ];
+
+  // ---------- State ----------
+  let current = null;
+  let userAnswers = {};
+  let graded = false;
+  let activeBlankId = null;
+
+  // ---------- UI Refs ----------
+  const elPassage = document.getElementById("passage");
+  const elOptions = document.getElementById("options");
+  const elTitle = document.getElementById("setTitle");
+  const elMeta = document.getElementById("setMeta");
+  const elOverall = document.getElementById("overallResult");
+
+  const elVocabModal = document.getElementById("vocabModal");
+  const elVocabBody = document.getElementById("vocabBody");
+  const elJPModal = document.getElementById("jpModal");
+  const elJPBody = document.getElementById("jpBody");
+
+  // Buttons
+  document.getElementById("btnNew").addEventListener("click", () => loadRandom());
+  document.getElementById("btnReset").addEventListener("click", () => resetAnswers());
+  document.getElementById("btnCheck").addEventListener("click", () => grade());
+
+  document.getElementById("btnVocab").addEventListener("click", () => openVocab());
+  document.getElementById("btnVocabClose").addEventListener("click", () => closeVocab());
+
+  document.getElementById("btnJP").addEventListener("click", () => openJP());
+  document.getElementById("btnJPClose").addEventListener("click", () => closeJP());
+
+  // Modal close on background click
+  elVocabModal.addEventListener("click", (e) => { if (e.target === elVocabModal) closeVocab(); });
+  elJPModal.addEventListener("click", (e) => { if (e.target === elJPModal) closeJP(); });
+
+  // keyboard shortcuts
+  window.addEventListener("keydown", (e) => {
+    const k = e.key.toLowerCase();
+    if (k === "n") loadRandom();
+    if (k === "r") resetAnswers();
+    if (k === "c") grade();
+    if (k === "v") openVocab();
+    if (k === "t") openJP();
+    if (k === "escape") { closeVocab(); closeJP(); }
+  });
+
+  // ---------- Rendering ----------
+  function loadRandom() {
+    const picked = problemBank[Math.floor(Math.random() * problemBank.length)];
+    const shuffledBlanks = picked.blanks.map(b => ({ ...b, options: shuffle(b.options) }));
+    current = { ...picked, blanks: shuffledBlanks };
+    userAnswers = {};
+    graded = false;
+    activeBlankId = current.startNo;
+    render();
+  }
+
+  function resetAnswers() {
+    if (!current) return;
+    userAnswers = {};
+    graded = false;
+    activeBlankId = current.startNo;
+    render();
+  }
+
+  function setActiveBlank(id) {
+    activeBlankId = id;
+    const block = document.getElementById(`qblock-${id}`);
+    if (block) block.scrollIntoView({ behavior: "smooth", block: "start" });
+    renderPassageOnly();
+  }
+
+  function render() {
+    renderHeader();
+    renderPassageOnly();
+    renderOptionsOnly();
+    renderOverall();
+  }
+
+  function renderHeader() {
+    elTitle.textContent = current ? current.title : "—";
+    if (!current) { elMeta.textContent = "—"; return; }
+    const fullText = current.passage.join("\n");
+    const wc = countWords(fullText.replace(/\{\s*\d+\s*\}/g, ""));
+    elMeta.textContent = `${current.level} / Topic: ${current.topic} / Word count: ~${wc}`;
+  }
+
+  function renderPassageOnly() {
+    if (!current) {
+      elPassage.innerHTML = `<p>右上の「新しい問題（ランダム）」を押してスタート。</p>`;
+      return;
+    }
+
+    const ids = current.blanks.map(b => b.id);
+
+    const paragraphs = current.passage.map((para) => {
+      let html = escapeHTML(para);
+
+      ids.forEach((id) => {
+        const chosen = userAnswers[id];
+        const correct = current.blanks.find(b => b.id === id).answer;
+
+        const statusClass = graded ? (chosen === correct ? "ok" : "ng") : "";
+        const activeClass = (activeBlankId === id) ? "active" : "";
+
+        const display = chosen ? `(${id}: ${chosen})` : `(${id})`;
+        const re = new RegExp("\\{\\s*" + id + "\\s*\\}", "g");
+        html = html.replace(
+          re,
+          `<span class="blank ${activeClass} ${statusClass}" data-id="${id}" title="クリックして選択肢へ">${escapeHTML(display)}</span>`
+        );
+      });
+
+      return `<p>${html}</p>`;
+    }).join("");
+
+    elPassage.innerHTML = paragraphs;
+
+    elPassage.querySelectorAll(".blank").forEach((b) => {
+      b.addEventListener("click", () => setActiveBlank(Number(b.dataset.id)));
+    });
+  }
+
+  function renderOptionsOnly() {
+    if (!current) { elOptions.innerHTML = ""; return; }
+
+    elOptions.innerHTML = current.blanks.map((b) => {
+      const chosen = userAnswers[b.id];
+      const correct = b.answer;
+
+      let resultHTML = "";
+      if (graded) {
+        const ok = chosen === correct;
+        const wrongReasons = b.why_wrong || {};
+        const otherOpts = b.options.filter(o => o !== b.answer);
+
+        const whyWrongHTML = otherOpts.length
+          ? `
+            <div class="explain" style="margin-top:10px;">
+              <b>他の選択肢が違う理由（落とし穴）</b>
+              <ul>
+                ${otherOpts.map(o => `
+                  <li>
+                    <b>${escapeHTML(o)}</b><br/>
+                    <span style="color: var(--muted);">
+                      ${escapeHTML(wrongReasons[o] || "（理由は未登録：必要ならここを追記できます）")}
+                    </span>
+                  </li>
+                `).join("")}
+              </ul>
+            </div>
+          `
+          : "";
+
+        resultHTML = `
+          <div class="resultLine">
+            ${ok ? `<span class="okText">✅ 正解</span>` : `<span class="ngText">❌ 不正解</span>`}
+            ${!ok ? `<div class="explain">正解：<b>${escapeHTML(correct)}</b></div>` : ``}
+
+            <div class="explain" style="margin-top:10px;">
+              <b>詳しい解説（根拠の読み方）</b><br/>
+              ${escapeHTML(b.explanation).replace(/\n/g, "<br/>")}
+            </div>
+
+            ${whyWrongHTML}
+          </div>
+        `;
+      }
+
+      const optsHTML = b.options.map((opt, i) => {
+        const checked = (chosen === opt) ? "checked" : "";
+        return `
+          <label class="opt">
+            <input type="radio" name="q-${b.id}" value="${escapeHTML(opt)}" ${checked} />
+            <div>
+              <div><b>${i + 1}</b> ${escapeHTML(opt)}</div>
+            </div>
+          </label>
+        `;
+      }).join("");
+
+      return `
+        <div class="qblock" id="qblock-${b.id}">
+          <div class="qhead">
+            <div class="qnum">(${b.id})</div>
+            <div class="hint">空所(${b.id})に入る最も適切なものを選んでください</div>
+          </div>
+          ${optsHTML}
+          ${resultHTML}
+        </div>
+      `;
+    }).join("");
+
+    elOptions.querySelectorAll('input[type="radio"]').forEach((r) => {
+      r.addEventListener("change", (e) => {
+        const name = e.target.name;
+        const id = Number(name.split("-")[1]);
+        userAnswers[id] = e.target.value;
+        activeBlankId = id;
+        renderPassageOnly();
+        renderOverall();
+      });
+    });
+  }
+
+  function renderOverall() {
+    if (!current) { elOverall.textContent = ""; return; }
+
+    const total = current.blanks.length;
+    const answered = Object.keys(userAnswers).length;
+
+    if (!graded) {
+      elOverall.innerHTML = `<span class="small">進捗：${answered}/${total} 問回答済み（未回答でも採点できます）</span>`;
+      return;
+    }
+
+    let correctCount = 0;
+    current.blanks.forEach((b) => {
+      if (userAnswers[b.id] === b.answer) correctCount++;
+    });
+
+    elOverall.innerHTML = `<b>スコア：${correctCount}/${total}</b>　<span class="small">（解説→リセット→再挑戦が伸びます）</span>`;
+  }
+
+  function grade() {
+    if (!current) return;
+    graded = true;
+    render();
+
+    const total = current.blanks.length;
+    const answered = Object.keys(userAnswers).length;
+    if (answered < total) {
+      elOverall.innerHTML += `<div class="small" style="margin-top:6px;">※未回答があるけど採点しました。空所を埋めてもう一度「採点」でもOK。</div>`;
+    }
+  }
+
+  // ---------- Vocab Modal ----------
+  function openVocab() {
+    if (!current) return;
+
+    const list = current.vocab || [];
+    const ttsSupported = ("speechSynthesis" in window);
+
+    elVocabBody.innerHTML = `
+      <div class="note">
+        💡 使い方：単語の右の <b>🔊</b> を押すと発音が流れます（ブラウザ内蔵TTS）。<br/>
+        ${ttsSupported ? "※TTS対応：OK" : "※このブラウザはTTS非対応です（Chrome/Safari推奨）。"}
+      </div>
+    `;
+
+    if (!list.length) {
+      elVocabBody.innerHTML += `<div class="small">このセットの単語リストが未登録です。</div>`;
+    } else {
+      elVocabBody.innerHTML += list.map((v, idx) => `
+        <div class="vocabItem">
+          <div class="vocabTop">
+            <div class="vocabTerm">
+              ${escapeHTML(v.term)} <span class="tag">Grade 1</span>
+            </div>
+            <div class="row">
+              <button class="iconBtn" data-speak="${escapeHTML(v.term)}" title="発音（英語）">🔊</button>
+            </div>
+          </div>
+          <div class="vocabJP">${escapeHTML(v.jp || "")}</div>
+          ${v.ex ? `<div class="vocabEx"><b>Example</b><br/>${escapeHTML(v.ex)}</div>` : ""}
+        </div>
+      `).join("");
+    }
+
+    // attach speaker events
+    elVocabBody.querySelectorAll("[data-speak]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const text = btn.getAttribute("data-speak") || "";
+        speakEnglish(text);
+      });
+    });
+
+    elVocabModal.style.display = "block";
+  }
+
+  function closeVocab() {
+    elVocabModal.style.display = "none";
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+  }
+
+  // ---------- JP Translation Modal ----------
+  function openJP() {
+    if (!current) return;
+
+    const en = current.passage || [];
+    const jp = current.passage_jp || [];
+
+    if (!jp.length) {
+      elJPBody.innerHTML = `<div class="small">このセットの和訳が未登録です（passage_jp を追加すると表示できます）。</div>`;
+    } else {
+      elJPBody.innerHTML = `
+        <div class="note">
+          💡 精読のコツ：<b>英→自力で構造を取る</b> → <b>和訳で答え合わせ</b> の順が伸びやすい。<br/>
+          空所の周辺は “逆接（however / yet）” “言い換え（— の後）” “因果（because / thus）” を特に意識。
+        </div>
+        ${en.map((p, i) => `
+          <div class="paraBlock">
+            <div class="paraEN"><b>EN</b><br/>${escapeHTML(p)}</div>
+            <div class="paraJP"><b>JP</b><br/>${escapeHTML(jp[i] || "（この段落の和訳が未登録です）")}</div>
+          </div>
+        `).join("")}
+      `;
+    }
+
+    elJPModal.style.display = "block";
+  }
+
+  function closeJP() {
+    elJPModal.style.display = "none";
+  }
+
+  // ---------- Init ----------
+  loadRandom();
+</script>
+</body>
+</html>
